@@ -9,9 +9,9 @@
 import base64, io, os, re, sys
 from PIL import Image
 
-MAX_SIDE = 1400
-QUALITY = 72
-MIN_BYTES = 120 * 1024
+MAX_SIDE = 1200
+QUALITY = 68
+MIN_BYTES = 90 * 1024
 SRC = sys.argv[1] if len(sys.argv) > 1 else "index.html"
 
 DATA_RE = re.compile(r"data:(image/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)")
@@ -36,7 +36,7 @@ def main():
                 out = io.BytesIO()
                 im.save(out, "WEBP", quality=QUALITY, method=4, alpha_quality=95)
                 new = out.getvalue()
-                if len(new) < len(raw) * 0.92:
+                if len(new) < len(raw) * 0.90:
                     st["after"] += len(new)
                     return "data:image/webp;base64," + base64.b64encode(new).decode()
         except Exception as e:
