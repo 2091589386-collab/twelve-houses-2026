@@ -1,43 +1,52 @@
 # 2026 · 十二间小房子
 
-个人年度纪念站点，纯静态单页：`index.html`（约 45MB）内嵌全部图片与字体，无后端、无外部请求。
+个人年度纪念站点。仓库里只保留一个自包含的 `index.html`（约 45MB，内嵌全部图片与字体、无后端、无外部请求），部署时由脚本拆成静态资源。
 
 - 仓库（私有）：https://github.com/2091589386-collab/twelve-houses-2026
-- 预期网址（启用 Pages 后）：https://2091589386-collab.github.io/twelve-houses-2026/
 
-## 部署状态
+## 为什么需要拆分
 
-**GitHub Pages 当前未启用。** 仓库是私有的，而账号为 GitHub Free；免费套餐不允许从私有仓库发布 Pages（API 返回 `Your current plan does not support GitHub Pages for this repository.`）。
+GitHub Pages 免费账号不支持私有仓库；Cloudflare Pages 免费版单文件上限 25 MiB，45MB 的 `index.html` 超限。因此用 `tools/split_site.py` 把 379 处内嵌图片/字体拆成 334 个带内容哈希的独立文件（`dist/_assets/`），`index.html` 降到约 0.44MB：
 
-已准备好自动部署工作流 `.github/workflows/pages.yml`，启用条件二选一：
+```bash
+python3 tools/split_site.py        # index.html -> dist/
+```
 
-1. 升级到 GitHub Pro（仍保持私有仓库），在 Settings → Pages 把 Source 设为 **GitHub Actions**；
-2. 把仓库改为公开（页面源码里的照片和配字将所有人可见，请先确认）。
+拆分版已与原版逐屏、逐月交互对比，画面一致、无控制台报错。拆分后首屏只加载 HTML（0.44MB），图片按需并行加载并可长期缓存。
 
-启用后取消工作流里 `push` 触发器的注释，之后每次推送 `main` 会自动部署。注意：即使私有仓库 + Pro，Pages 站点本身仍是公开网址。
+## 目录
+
+| 路径 | 说明 |
+|---|---|
+| `index.html` | 站点源文件（单文件版） |
+| `tools/split_site.py` | 拆分脚本，产出 `dist/`（不提交） |
+| `.github/workflows/cloudflare-pages.yml` | 推送到 `main` 后自动拆分并部署到 Cloudflare Pages |
+| `robots.txt` | 禁止搜索引擎抓取 |
+
+## 部署
+
+页面托管在 Cloudflare Pages，并用 Cloudflare Access（邮箱一次性验证码）保护，仓库保持私有。
+
+- 生产地址：待首次部署后填写
+- 需要仓库 Secrets：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`
 
 ## 更新方法
 
-在保存了 `index.html` 的环境里：
+修改 `/workspace/index.html` 后：
 
 ```bash
 cd /workspace
-# 修改 index.html 后
 git add index.html
 git commit -m "更新说明"
 git push origin main
 ```
 
-因为 `index.html` 有 45MB，每次提交都会让仓库历史增加约 45MB（GitHub 建议仓库不超过 1GB）。如果更新频繁，可只保留一次提交：
+推送后 GitHub Actions 会自动运行拆分脚本并部署，约 1–2 分钟生效。因为源文件 45MB，每次提交都会让仓库历史增加约 45MB（建议仓库不超过 1GB）；更新频繁时可只保留一次提交：
 
 ```bash
-git add index.html
-git commit --amend --no-edit
-git push --force-with-lease origin main
+git add index.html && git commit --amend --no-edit && git push --force-with-lease origin main
 ```
 
-## 说明
+## 隐私说明
 
-- `.gitignore` 只放行站点所需文件，`assets/`、`live2026/`、`live2026.zip` 等本地素材不会进入仓库。
-- `robots.txt` 禁止搜索引擎抓取；如希望被收录可删除。
-- 页面完全自包含，任何静态托管（Cloudflare Pages、Vercel、对象存储等）都可直接使用。
+页面包含真人照片、昵称和地点等个人内容。`robots.txt` 与 `_headers` 均设置了禁止抓取/收录；Cloudflare Access 拦截未登录访问，但任何收到验证码邮件的邮箱在白名单内时都能查看。
