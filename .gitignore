@@ -1,0 +1,9 @@
+# 只把网站运行需要的文件纳入版本管理，其余都是本地素材/交付物
+/*
+!/.gitignore
+!/.gitattributes
+!/index.html
+!/README.md
+!/robots.txt
+!/.nojekyll
+!/.github/

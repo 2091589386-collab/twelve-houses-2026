@@ -1,0 +1,41 @@
+name: Deploy static site to GitHub Pages
+
+# 当前仓库为私有 + GitHub 免费账号，GitHub 不允许启用 Pages（API 返回 422）。
+# 升级到 Pro 或把仓库改为公开后：
+#   1. 仓库 Settings → Pages → Build and deployment → Source 选择 "GitHub Actions"
+#   2. 取消下面 push 触发器的注释，自动部署即生效
+on:
+  # push:
+  #   branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
