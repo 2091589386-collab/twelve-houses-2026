@@ -4733,6 +4733,25 @@ window.SEQ_2026 = {"1":{"states":["data:image/webp;base64,UklGRo4/AABXRUJQVlA4II
       if(jan)jan.classList.remove('is-wink');
     },3100);
   },1100);
+
+  // 图片偶发加载失败（网络抖动或旧缓存）时自动重试，最多 2 次
+  (function imgRetry(){
+    let tries=0;
+    const scan=()=>{
+      for(const im of document.images){
+        if(!im.complete||im.naturalWidth>0)continue;
+        const src=im.getAttribute('src')||'';
+        if(src.indexOf('_assets/')<0)continue;
+        const n=+(im.dataset.retry||0);
+        if(n>=2)continue;
+        im.dataset.retry=String(n+1);
+        im.src=src.split('?')[0]+'?r='+(n+1);
+      }
+      if(++tries<4)setTimeout(scan,1800*tries);
+    };
+    window.addEventListener('load',()=>setTimeout(scan,1500));
+    setTimeout(scan,4500);
+  })();
 })();
 </script>
 </body>
